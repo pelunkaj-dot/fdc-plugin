@@ -132,7 +132,6 @@ body.light .theme-sw { background: rgba(0,0,0,0.1); }
   flex: 1;
   line-height: 1.5;
   position: relative;
-  transition: opacity 0.15s;
 }
 .bubble::before { content: ''; position: absolute; left: -8px; bottom: 12px; border: 4px solid transparent; border-right-color: var(--border); }
 .bubble::after  { content: ''; position: absolute; left: -6px; bottom: 13px; border: 3px solid transparent; border-right-color: var(--card2); }
@@ -218,6 +217,8 @@ body.light .prog-track { background: rgba(0,0,0,0.1); }
 canvas {
   display: block;
   width: 100%;
+  max-width: 100%;
+  height: auto;
   border-radius: 8px;
   cursor: crosshair;
   touch-action: manipulation;
@@ -470,7 +471,6 @@ function resizeCV() {
   cv.width = Math.round(canvasW * scale);
   cv.height = Math.round(canvasH * scale);
   cv.style.width = canvasW + 'px';
-  cv.style.height = canvasH + 'px';
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
 }
 
@@ -531,6 +531,8 @@ function resetStage() {
   el('skipBtn').hidden = true;
   el('clearBtn').hidden = optionTask();
   el('feedback').className = 'feedback';
+  el('fbTitle').textContent = '';
+  el('fbText').textContent = '';
   updateTaskLbl();
   updateHint();
   updateOptions();
@@ -1151,9 +1153,7 @@ function drawMascot(mood = 'n') {
 }
 
 function setSpeech(txt, mood = 'n') {
-  const el = document.getElementById('bubble');
-  el.style.opacity = '0';
-  setTimeout(() => { el.textContent = txt; el.style.opacity = '1'; }, 150);
+  el('bubble').textContent = txt;
   drawMascot(mood);
 }
 
