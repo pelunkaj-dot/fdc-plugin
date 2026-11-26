@@ -10,6 +10,22 @@
 
   if (/-demo$/i.test(name)) return;
 
+  // FajnČísla mají demo i plnou verzi na stejné adrese. Veřejné stránky
+  // mohou založit běžnou relaci guardu, proto zde rozhoduje členský rozcestník.
+  if (name === 'fajncisla') {
+    var numberParams = new URLSearchParams(location.search);
+    var fromMembers = false;
+    try {
+      var source = new URL(document.referrer);
+      fromMembers = source.origin === 'https://fajndoucko.cz' &&
+        /^\/(matematika|fajncvicebna-full)\/?$/.test(source.pathname);
+    } catch (e) {}
+    if (fromMembers && numberParams.get('mode') !== 'demo' && numberParams.get('demo') !== '1') {
+      document.documentElement.dataset.fajnCislaMode = 'full';
+    }
+    return;
+  }
+
   var ok = false;
   try { ok = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
   if (!ok) {
@@ -22,7 +38,7 @@
   if (ok) return;
 
   // Moduly s demo/full režimem v jednom souboru: jen zrušit ?mode=full
-  if (name === 'fajncisla' || name === 'fajncvicebna_demo_full') {
+  if (name === 'fajncvicebna_demo_full') {
     var params = new URLSearchParams(location.search);
     if (params.get('mode') === 'full') {
       params.delete('mode');
