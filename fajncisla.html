@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="cs" data-theme="dark">
 <head>
-<script src="/fdc-plugin/fdc-guard.js"></script>
+<script src="/fdc-plugin/fdc-guard.js?v=fajncisla-20261126"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>FajnČísla — Zlomky · Desetinná čísla · Procenta</title>
@@ -489,6 +489,7 @@ body{
   background:var(--surface);border:1px solid var(--border);border-radius:12px;
   padding:12px 16px;display:flex;align-items:center;gap:12px;
 }
+.demo-bar-wrap[hidden]{display:none}
 .demo-bar-label{font-size:.78rem;color:var(--text2);white-space:nowrap}
 .demo-bar-track{flex:1;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden}
 .demo-bar-fill{height:100%;background:var(--active);border-radius:3px;transition:width .4s ease}
@@ -534,7 +535,7 @@ body{
     <div class="home-sub">Zlomky · desetinná čísla · procenta — nekonečné procvičování</div>
   </div>
   <div class="worlds-grid" id="worlds-grid"></div>
-  <div class="demo-bar-wrap" id="demo-bar-wrap">
+  <div class="demo-bar-wrap" id="demo-bar-wrap" hidden>
     <span class="demo-bar-label">Demo dnes:</span>
     <div class="demo-bar-track"><div class="demo-bar-fill" id="demo-bar-fill" style="width:0%"></div></div>
     <span class="demo-bar-count" id="demo-bar-count">15 zbývá</span>
@@ -1081,31 +1082,30 @@ const MASCOTS = {
 "use strict";
 
 // ── GAME STATE ──
-// ── FULL MODE — předáno z WordPressu přes ?mode=full ──
-const FULL_MODE = new URLSearchParams(location.search).get('mode') === 'full';
+// Plný režim na hlavní adrese potvrzuje společná ochrana.
+const FULL_MODE = document.documentElement.dataset.fajnCislaMode === 'full';
 
 const DEMO_LIMIT = 15;
-const FREE_WORLDS = ['bonus']; // FajnDvůr vždy zdarma
+const FREE_WORLDS = ['bonus']; // Oblast Převody zůstává zdarma bez limitu.
 let ST = {xp:0,streak:0,progress:{},demoUsed:0,demoDate:''};
 
 function todayStr(){
   const d=new Date();
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
+function resetDemoDay(){
+  const today=todayStr();
+  if(FULL_MODE || ST.demoDate===today)return;
+  ST.demoUsed=0;
+  ST.demoDate=today;
+  saveST();
+}
 function loadST(){
   try{
     const s=localStorage.getItem('fajncisla_v2');
     if(s)ST={...ST,...JSON.parse(s)};
   }catch(e){}
-  // Denní reset (jen v demo módu)
-  if(!FULL_MODE){
-    const today=todayStr();
-    if(ST.demoDate!==today){
-      ST.demoUsed=0;
-      ST.demoDate=today;
-      saveST();
-    }
-  }
+  resetDemoDay();
 }
 function saveST(){try{localStorage.setItem('fajncisla_v2',JSON.stringify(ST));}catch(e){}}
 
@@ -1256,7 +1256,7 @@ function buildSession(wid,lid){
 }
 
 function startSession(wid,lid){
-  // Demo check — free worlds always allowed
+  resetDemoDay();
   if(!isFreeWorld(wid) && isDemoExhausted()){
     showDemoModal(false);
     return;
@@ -1406,21 +1406,32 @@ function renderNumInput(area,ex){
 function answerChoice(btn,val,correct,container){
   if(SES.answered)return;
   const isOk=String(val)===String(correct);
-  container.querySelectorAll('button').forEach(b=>{
-    const bv=b.dataset.val??b.textContent;
-    if(String(bv)===String(correct))b.classList.add(isOk?'correct':'reveal');
-  });
-  if(!isOk)btn.classList.add('wrong');
-  processAnswer(isOk,null,SES.exs[SES.cur].hint);
+  const options = [...container.querySelectorAll('button')];
+  if(isOk)btn.classList.add('correct');
+  else {
+    btn.classList.add('wrong');
+    btn.disabled=true;
+  }
+  const answer=options.find(b=>String(b.dataset.val??b.textContent)===String(correct));
+  processAnswer(isOk,answer?.innerHTML,SES.exs[SES.cur].hint,options.filter(b=>!b.disabled).length<=1);
 }
 
-function processAnswer(isOk,correctText,hint){
+function processAnswer(isOk,correctText,hint,lastOption=false){
   if(SES.answered)return;
+  if(SES.attempts===0 && !isFreeWorld(SES.worldId)){
+    resetDemoDay();
+    if(isDemoExhausted()){
+      showDemoModal(false);
+      return;
+    }
+    ST.demoUsed++;
+    saveST();
+    updateDemoBar();
+    if(demoRemaining()===3)showDemoToast();
+  }
   SES.answered=true;
 
   const mascEl=document.getElementById('ex-mascot');
-  const ex=SES.exs[SES.cur];
-
   if(isOk){
     SES.correct++;
     const baseXp=WORLDS[SES.worldId].levels[SES.levelId].xpPer;
@@ -1440,20 +1451,11 @@ function processAnswer(isOk,correctText,hint){
     mascEl.classList.add('shake');
     sndWrong();
 
-    const isInput=ex.type==='frac-input'||ex.type==='num-input';
-
-    if(!isInput||SES.attempts>=2){
-      // Výběrové otázky: hned ukaž řešení
-      // Vstupní otázky 2.+: ukaž řešení, nabídni opravit (pokud attempts==2) nebo jen Další
+    if(lastOption || SES.attempts>=3){
       showSolutionBox(correctText,hint);
-      if(!isInput||SES.attempts>=3){
-        showFeedbackWrong(false); // jen Další
-      }else{
-        showFeedbackWrong(true);  // Opravit + Přeskočit
-      }
+      showFeedbackWrong();
     }else{
-      // Vstupní otázky 1. pokus: jen "zkus znovu"
-      showFeedbackRetry();
+      showFeedbackRetry(SES.attempts===2 ? hint : '');
     }
   }
   document.getElementById('ex-xp-badge').textContent=ST.xp;
@@ -1464,11 +1466,13 @@ function processAnswer(isOk,correctText,hint){
 // ── FEEDBACK BAR ──
 const CORRECT_MSGS=['Výborně! 🎉','Přesně tak! ✓','Správně!','Perfektní!','Bomba! 💥','Jasně! 🌟','Tak jo! 🎯'];
 let _enterNext=null;
+let _enterTimer;
 
 function _setEnter(fn){
   if(_enterNext){document.removeEventListener('keydown',_enterNext);_enterNext=null;}
   // Delay aby Enter ze submitu nespustil okamžitě tento handler
-  setTimeout(()=>{
+  clearTimeout(_enterTimer);
+  _enterTimer=setTimeout(()=>{
     _enterNext=e=>{
       if(e.key==='Enter'||e.key==='NumpadEnter'){e.preventDefault();fn();}
     };
@@ -1488,12 +1492,11 @@ function showFeedbackOK(){
   setTimeout(()=>nb.focus(),0);
 }
 
-function showFeedbackRetry(){
-  // 1. špatná odpověď — jen "zkus znovu", žádná nápověda
+function showFeedbackRetry(hint){
   const bar=document.getElementById('feedback-bar');
   bar.className='feedback-bar show fb-wrong';
   document.getElementById('fb-label').textContent='Zkus to znovu! 💪';
-  document.getElementById('fb-sub').innerHTML='';
+  document.getElementById('fb-sub').innerHTML=hint||'';
   const rb=document.getElementById('btn-retry-ans');
   rb.style.display='';
   document.getElementById('btn-next').style.display='none';
@@ -1501,28 +1504,20 @@ function showFeedbackRetry(){
   setTimeout(()=>rb.focus(),0);
 }
 
-function showFeedbackWrong(canRetry){
-  // 2.+ špatná odpověď — solution box je viditelný
+function showFeedbackWrong(){
   const bar=document.getElementById('feedback-bar');
   bar.className='feedback-bar show fb-wrong';
-  document.getElementById('fb-label').textContent=canRetry?'Podívej se na řešení výše a zkus znovu 💡':'Prohlédni si správné řešení výše ↑';
+  document.getElementById('fb-label').textContent='Prohlédni si správné řešení výše ↑';
   document.getElementById('fb-sub').innerHTML='';
-  const rb=document.getElementById('btn-retry-ans');
+  document.getElementById('btn-retry-ans').style.display='none';
   const nb=document.getElementById('btn-next');
-  if(canRetry){
-    rb.style.display='';
-    nb.style.display='';nb.textContent='Přeskočit →';
-    _setEnter(retryAnswer);
-    setTimeout(()=>rb.focus(),0);
-  }else{
-    rb.style.display='none';
-    nb.style.display='';nb.textContent='Další →';
-    _setEnter(nextQuestion);
-    setTimeout(()=>nb.focus(),0);
-  }
+  nb.style.display='';nb.textContent='Další →';
+  _setEnter(nextQuestion);
+  setTimeout(()=>nb.focus(),0);
 }
 
 function hideFeedback(){
+  clearTimeout(_enterTimer);
   document.getElementById('feedback-bar').className='feedback-bar';
   if(_enterNext){document.removeEventListener('keydown',_enterNext);_enterNext=null;}
 }
@@ -1536,6 +1531,7 @@ function retryAnswer(){
   const niV=document.getElementById('ni-v');
   if(fiN){fiN.value='';fiD.value='';fiN.focus();}
   if(niV){niV.value='';niV.focus();}
+  if(!fiN && !niV)document.querySelector('#answer-area button:not(:disabled)')?.focus();
 }
 
 function removeSolutionBox(){
@@ -1571,25 +1567,14 @@ function showSolutionBox(correctText,hint){
 
 // ── NAVIGATION ──
 function nextQuestion(){
+  resetDemoDay();
   SES.cur++;
   const sb=document.getElementById('solution-reveal');
   if(sb)sb.remove();
-  // Počítáme zodpovězené příklady pro demo (non-free worlds)
-  if(!isFreeWorld(SES.worldId)){
-    ST.demoUsed++;
-    saveST();
-    updateDemoBar();
-    // Upozornění při posledních 3 příkladech
-    if(demoRemaining()===3)showDemoToast();
-    // Limit vyčerpán uprostřed session — nech dokončit current set, pak zastavit
-    if(isDemoExhausted() && SES.cur < SES.exs.length){
-      hideFeedback();
-      finishSession();
-      return;
-    }
-  }
-  if(SES.cur>=SES.exs.length)finishSession();
-  else{hideFeedback();renderQuestion();}
+  if(SES.cur>=SES.exs.length || (!isFreeWorld(SES.worldId) && isDemoExhausted())) {
+    hideFeedback();
+    finishSession();
+  }else renderQuestion();
 }
 function exitExercise(){hideFeedback();showLevels(SEL.worldId);}
 function retryLevel(){startSession(SEL.worldId,SEL.levelId);}
@@ -1658,7 +1643,7 @@ function renderHome(){
   document.getElementById('hdr-streak').textContent=ST.streak;
   // Demo bar jen v demo módu
   const demoBarWrap=document.getElementById('demo-bar-wrap');
-  if(demoBarWrap)demoBarWrap.style.display=FULL_MODE?'none':'';
+  if(demoBarWrap)demoBarWrap.hidden=FULL_MODE;
   if(!FULL_MODE)updateDemoBar();
   const grid=document.getElementById('worlds-grid');
   grid.innerHTML='';
@@ -1682,8 +1667,11 @@ function renderHome(){
 
 // ── DEMO MODAL ──
 function showDemoModal(showRemaining=false){
+  if(FULL_MODE)return;
   const overlay=document.getElementById('demo-overlay');
   const modal=document.getElementById('demo-modal');
+  const title=document.getElementById('demo-modal-title');
+  if(title)title.textContent=demoRemaining()>0?'Denní limit dema':'Demo na dnes vyčerpáno';
   const usedEl=document.getElementById('demo-used-count');
   const remWrap=document.getElementById('demo-remaining-wrap');
   const remEl=document.getElementById('demo-remaining');
@@ -1734,7 +1722,7 @@ renderHome();
 <div class="demo-overlay" id="demo-overlay"></div>
 <div class="demo-modal" id="demo-modal">
   <div class="demo-modal-icon">⚡</div>
-  <div class="demo-modal-title">Demo na dnes vyčerpáno</div>
+  <div class="demo-modal-title" id="demo-modal-title">Denní limit dema</div>
   <div class="demo-modal-sub">Dnes jsi procvičil/a <strong id="demo-used-count">15</strong> příkladů zdarma. Zítra se limit obnoví — nebo pokračuj hned s plným přístupem.</div>
   <div class="demo-modal-remaining" id="demo-remaining-wrap" style="display:none">
     Zbývá ti dnes ještě <strong id="demo-remaining">0</strong> příkladů zdarma.
@@ -1743,7 +1731,7 @@ renderHome();
     <a href="https://fajndoucko.cz/fajncvicebna-rozcestnik/" class="demo-btn-primary">Získat plný přístup →</a>
     <button class="demo-btn-secondary" onclick="closeDemoModal()">Zavřít</button>
   </div>
-  <div class="demo-modal-note">FajnDvůr je vždy zdarma a bez limitu.</div>
+  <div class="demo-modal-note">Oblast Převody je zdarma bez denního limitu.</div>
 </div>
 
 </body>

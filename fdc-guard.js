@@ -10,6 +10,12 @@
 
   if (/-demo$/i.test(name)) return;
 
+  var numberModule = name === 'fajncisla';
+  if (numberModule) {
+    var numberParams = new URLSearchParams(location.search);
+    if (numberParams.get('mode') === 'demo' || numberParams.get('demo') === '1') return;
+  }
+
   var ok = false;
   try { ok = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
   if (!ok) {
@@ -19,10 +25,13 @@
     } catch (e) {}
     if (ok) { try { sessionStorage.setItem(KEY, '1'); } catch (e) {} }
   }
-  if (ok) return;
+  if (ok) {
+    if (numberModule) document.documentElement.dataset.fajnCislaMode = 'full';
+    return;
+  }
 
   // Moduly s demo/full režimem v jednom souboru: jen zrušit ?mode=full
-  if (name === 'fajncisla' || name === 'fajncvicebna_demo_full') {
+  if (name === 'fajncvicebna_demo_full') {
     var params = new URLSearchParams(location.search);
     if (params.get('mode') === 'full') {
       params.delete('mode');
