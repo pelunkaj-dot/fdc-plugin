@@ -4,7 +4,7 @@
 <script src="/fdc-plugin/fdc-guard.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FajnSouměrnost</title>
+<title>FajnSouměrnost – Souměrnost a geometrická zobrazení</title>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* ============================================================
@@ -23,6 +23,7 @@
   --red:      #ef5350;
   --blue:     #4fc3f7;
   --orange:   #ff7043;
+  --on-blue:  #0f1923;
   --canvas-bg:#0d1820;
   --dot-c:    rgba(255,255,255,0.16);
   --line-c:   rgba(255,255,255,0.04);
@@ -38,7 +39,7 @@ body.mid {
 body.light {
   --bg:#d8eaf5; --bg2:#c8d8e8; --card:#eef6fc; --card2:#e0eff8;
   --border:#a8c8de; --text:#1a2e3d; --dim:#4a6e87;
-  --gold:#b8800a; --green:#388e3c; --red:#c62828; --blue:#0277bd;
+  --gold:#865800; --green:#287330; --red:#a82222; --blue:#05649e; --orange:#a83916; --on-blue:#fff;
   --canvas-bg:#e5f2fa; --dot-c:rgba(0,0,0,0.18); --line-c:rgba(0,0,0,0.05);
   --shadow:0 4px 16px rgba(0,0,0,0.14);
 }
@@ -131,7 +132,6 @@ body.light .theme-sw { background: rgba(0,0,0,0.1); }
   flex: 1;
   line-height: 1.5;
   position: relative;
-  transition: opacity 0.15s;
 }
 .bubble::before { content: ''; position: absolute; left: -8px; bottom: 12px; border: 4px solid transparent; border-right-color: var(--border); }
 .bubble::after  { content: ''; position: absolute; left: -6px; bottom: 13px; border: 3px solid transparent; border-right-color: var(--card2); }
@@ -167,7 +167,8 @@ body.light .theme-sw { background: rgba(0,0,0,0.1); }
   transition: all 0.18s;
 }
 .bt:hover { border-color: var(--blue); color: var(--blue); }
-.bt.on { background: var(--blue); border-color: var(--blue); color: #0f1923; }
+.bt.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+.bt[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
 
 /* ============================================================
    PROGRESS
@@ -216,9 +217,12 @@ body.light .prog-track { background: rgba(0,0,0,0.1); }
 canvas {
   display: block;
   width: 100%;
+  max-width: 100%;
+  height: auto;
   border-radius: 8px;
   cursor: crosshair;
-  touch-action: none;
+  touch-action: manipulation;
+  margin-inline: auto;
   background: var(--canvas-bg);
 }
 
@@ -334,6 +338,12 @@ canvas {
 .lvl-title { font-family: 'Baloo 2', cursive; font-size: 1.7rem; font-weight: 800; color: var(--gold); }
 .lvl-sub { color: var(--dim); font-size: 0.9rem; margin: 8px 0 20px; }
 
+.module-subtitle{color:var(--text);font-size:.86rem;font-weight:700}
+.answer-options{justify-content:center;margin-top:10px}
+.answer-options:empty{display:none}
+.answer-options .bt:disabled{opacity:.56;cursor:default}
+[hidden]{display:none!important}
+canvas:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
 @media (max-width: 480px) {
   .title { font-size: 1.15rem; }
   #mascotSvg { width: 52px; height: 52px; }
@@ -345,7 +355,7 @@ canvas {
 
   <!-- HEADER -->
   <div class="header">
-    <div class="title">FajnSouměrnost 🔮</div>
+    <div><div class="title">FajnSouměrnost 🔮</div><div class="module-subtitle">Souměrnost a geometrická zobrazení</div></div>
     <div class="header-right">
       <div class="theme-sw">
         <button class="tb tb-d on" onclick="setTheme('dark',this)" title="Tmavé"></button>
@@ -360,16 +370,19 @@ canvas {
   <!-- MASCOT -->
   <div class="mascot-row">
     <svg id="mascotSvg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>
-    <div class="bubble" id="bubble">Ahoj! Jsem Zrcadlík. Vyber typ souměrnosti a obtížnost – pak klikej na mřížku! 🔮</div>
+    <div class="bubble" id="bubble">Ahoj! Jsem Zrcadlík. Vyber zobrazení a obtížnost. 🔮</div>
   </div>
 
   <!-- CONTROLS -->
   <div class="controls">
     <div class="cg">
-      <div class="cg-label">📐 Typ souměrnosti</div>
+      <div class="cg-label">📐 Zobrazení</div>
       <div class="btn-row">
-        <button class="bt on" onclick="setMode('axis',this)">Osová</button>
-        <button class="bt"    onclick="setMode('central',this)">Středová</button>
+        <button class="bt on" onclick="setMode('axis',this)">Osová souměrnost</button>
+        <button class="bt"    onclick="setMode('central',this)">Středová souměrnost</button>
+        <button class="bt" onclick="setMode('translation',this)">Posunutí</button>
+        <button class="bt" onclick="setMode('rotation',this)">Otočení</button>
+        <button class="bt" onclick="setMode('mixed',this)">Kombinované úlohy</button>
       </div>
     </div>
     <div class="cg">
@@ -400,23 +413,26 @@ canvas {
     <div class="canvas-top">
       <div class="task-lbl" id="taskLbl">Zakresli osově souměrný obraz</div>
       <div class="legend">
-        <div class="leg"><div class="leg-dot" style="border-color:#4fc3f7;background:rgba(79,195,247,0.2)"></div>Vzor</div>
-        <div class="leg"><div class="leg-dot" style="border-color:#f0c040"></div>Osa / Střed</div>
-        <div class="leg"><div class="leg-dot" style="border-color:#ff7043;background:rgba(255,112,67,0.2)"></div>Tvůj obraz</div>
+        <div class="leg" id="sourceLeg"><div class="leg-dot" style="border-color:var(--blue)"></div><span>Vzor</span></div>
+        <div class="leg" id="guideLeg"><div class="leg-dot" style="border-color:var(--gold)"></div><span>Osa</span></div>
+        <div class="leg" id="answerLeg"><div class="leg-dot" style="border-color:var(--orange)"></div><span>Tvůj obraz</span></div>
       </div>
     </div>
-    <canvas id="cv"></canvas>
+    <canvas id="cv" tabindex="0" aria-label="Bodová síť. Pohyb šipkami, umístění bodu mezerníkem."></canvas>
+    <div class="answer-options btn-row" id="answerOptions" aria-label="Možnosti odpovědi"></div>
     <div class="pts-row" id="ptsRow"></div>
-    <div class="pts-hint" id="ptsHint">Klikni na mřížku pro umístění bodů</div>
+    <div class="pts-hint" id="ptsHint" aria-live="polite">Klikni na mřížku pro umístění bodů</div>
     <div class="action-row">
-      <button class="btn-clear"  onclick="clearPts()">✕ Smazat</button>
+      <button class="btn-clear" id="clearBtn" onclick="clearPts()">✕ Smazat</button>
       <button class="btn-check" id="checkBtn" onclick="doCheck()">✓ Zkontrolovat</button>
+      <button class="btn-clear" id="hintBtn" type="button" hidden>Chci nápovědu</button>
+      <button class="btn-clear" id="skipBtn" type="button" hidden>Přeskočit</button>
       <button class="btn-next"  id="nextBtn"  onclick="doNext()">Další →</button>
     </div>
   </div>
 
   <!-- FEEDBACK -->
-  <div class="feedback" id="feedback">
+  <div class="feedback" id="feedback" role="status">
     <div class="fb-title" id="fbTitle"></div>
     <div class="fb-text"  id="fbText"></div>
   </div>
@@ -433,40 +449,33 @@ canvas {
   </div>
 </div>
 
+<script src="soumernost-geometrie.js"></script>
 <script>
 'use strict';
 
 // ============================================================
 // CANVAS SETUP
 // ============================================================
-const cv  = document.getElementById('cv');
+const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
-const CELL = 34; // logical grid cell size
-
-let GW = 0, GH = 0; // grid width/height in cells
-let OX = 0, OY = 0; // canvas offset to first grid point
+const geo = FajnZobrazeni;
+const GW = geo.width, GH = geo.height;
+const OX = 17, OY = 23;
+let CELL, canvasW, canvasH;
 
 function resizeCV() {
-  const wrap = cv.parentElement;
-  const W = Math.min(wrap.clientWidth - 28, 780);
-  const H = Math.round(W * 0.52);
-  cv.width  = W;
-  cv.height = H;
-  cv.style.width  = W + 'px';
-  cv.style.height = H + 'px';
-
-  GW = Math.floor((W - CELL) / CELL);
-  GH = Math.floor((H - CELL) / CELL);
-  OX = Math.floor((W - GW * CELL) / 2);
-  OY = Math.floor((H - GH * CELL) / 2);
-
-  if (GW < 10) GW = 10;
-  if (GH < 6)  GH = 6;
+  canvasW = Math.min(cv.parentElement.clientWidth - 28, 640);
+  CELL = (canvasW - 2 * OX) / GW;
+  canvasH = Math.ceil(2 * OY + GH * CELL);
+  const scale = window.devicePixelRatio || 1;
+  cv.width = Math.round(canvasW * scale);
+  cv.height = Math.round(canvasH * scale);
+  cv.style.width = canvasW + 'px';
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
 }
 
 function gToC(gx, gy) { return { x: OX + gx * CELL, y: OY + gy * CELL }; }
 function cToG(cx, cy) { return { x: Math.round((cx - OX) / CELL), y: Math.round((cy - OY) / CELL) }; }
-function inG(gx, gy)  { return gx >= 0 && gx <= GW && gy >= 0 && gy <= GH; }
 
 // ============================================================
 // STATE
@@ -477,166 +486,111 @@ let score = 0;
 let streak = 0;
 let level  = 1;
 
-let prob     = null;  // current problem
-let userPts  = [];    // user placed points [{x,y}]
-let results  = [];    // after check: [{ok:bool}]
-let done     = false; // answered
+let prob;
+let stage = 0;
+let userPts = [];
+let results = [];
+let attempts = 0;
+let done = false;
+let choice = -1;
+let wrongChoices = new Set();
+let usedHelp = false;
+let roundHadError = false;
+let cursor = {x: 0, y: 0};
 
-// ============================================================
-// SHAPES (47 total)
-// ============================================================
-const SHAPES = {
-  easy: [
-    [[1,1],[1,3],[2,3]],
-    [[1,1],[3,1],[2,2]],
-    [[1,2],[2,2],[2,1],[3,1]],
-    [[1,1],[2,1],[1,2]],
-    [[1,1],[3,1],[2,2],[2,3]],
-    [[1,1],[2,1],[2,3]],
-    [[1,1],[1,2],[3,2]],
-    [[2,1],[2,2],[1,2],[1,3]],
-    [[1,1],[2,1],[2,2],[3,2]],
-    [[1,1],[1,3],[2,1]],
-    [[1,2],[2,1],[2,3]],
-    [[1,1],[3,1],[3,2]],
-    [[1,2],[3,2],[1,1]],
-    [[1,1],[2,1],[2,2],[3,2],[3,3]],
-    [[1,3],[2,3],[2,1],[3,1]],
-  ],
-  medium: [
-    [[2,1],[1,2],[3,2],[2,3]],
-    [[1,1],[2,1],[2,2],[3,2],[3,3]],
-    [[3,1],[2,1],[2,2],[1,2],[1,3]],
-    [[1,1],[4,1],[2,2],[2,3]],
-    [[1,1],[1,4],[2,1],[3,1],[2,2]],
-    [[1,1],[3,1],[1,2],[1,3],[2,3]],
-    [[1,1],[1,2],[2,2],[2,3],[3,3]],
-    [[1,3],[1,1],[3,1],[3,2]],
-    [[2,1],[1,1],[1,3],[2,3]],
-    [[2,1],[3,1],[1,2],[2,2],[1,3]],
-    [[1,1],[3,1],[1,2],[3,2],[1,3]],
-    [[1,2],[2,1],[3,1],[3,3],[2,3]],
-    [[1,1],[2,1],[1,2],[2,2],[1,3]],
-    [[1,2],[3,2],[3,1],[2,1]],
-    [[1,1],[1,2],[4,2],[4,1]],
-    [[1,1],[2,1],[2,2],[3,2],[3,3],[2,3]],
-  ],
-  hard: [
-    [[1,1],[2,1],[2,2],[3,2],[3,3],[2,3]],
-    [[1,3],[1,2],[2,1],[3,2],[3,3]],
-    [[1,1],[3,1],[3,2],[2,2],[2,3],[1,3]],
-    [[1,1],[4,1],[1,2],[1,3],[3,2],[3,3]],
-    [[1,2],[2,1],[3,1],[4,2],[4,3],[1,3]],
-    [[2,1],[3,1],[1,2],[2,2],[1,3],[3,3]],
-    [[1,1],[3,1],[3,2],[1,2]],
-    [[1,1],[4,1],[1,2],[4,2],[4,3]],
-    [[2,1],[1,2],[4,2],[3,1],[3,3]],
-    [[1,1],[2,1],[2,2],[4,2],[4,3],[3,3]],
-    [[1,2],[1,1],[4,1],[4,2]],
-    [[1,1],[3,1],[1,2],[3,2],[1,3],[3,3]],
-    [[2,1],[3,1],[1,2],[2,2],[2,3],[3,3]],
-    [[1,3],[3,3],[3,2],[2,2],[2,1],[1,1]],
-    [[1,1],[2,1],[1,2],[2,2],[2,3],[1,3]],
-    [[1,1],[2,1],[2,2],[3,2],[3,3]],
-  ]
-};
-
-// ============================================================
-// PROBLEM GENERATION
-// ============================================================
-function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const el = id => document.getElementById(id);
+const inverse = () => prob.variant === 'findOriginal';
+const optionTask = () => Boolean(prob.options);
+const stageStep = () => prob.steps[stage];
+const givenPts = () => inverse() ? prob.stages.at(-1) : prob.stages[stage];
+const expectedPts = () => inverse() ? prob.stages[0] : prob.stages[stage + 1];
+const targetLetter = i => letters[i] + (inverse() ? '' : '′');
+const pointLabel = i => stage > 0 ? letters[i] + '″' : targetLetter(i);
+const showBoth = () => ['recognize', 'findVector', 'findAngle'].includes(prob.variant);
 
 function genProblem() {
-  const rawPts = pick(SHAPES[diff]).map(p => ({x: p[0]-1, y: p[1]-1}));
-  const maxX = Math.max(...rawPts.map(p => p.x));
-  const maxY = Math.max(...rawPts.map(p => p.y));
+  prob = geo.makeProblem(mode, diff, prob?.signature);
+  stage = 0;
+  roundHadError = false;
+  usedHelp = false;
+  resetStage();
+}
 
-  let shapePts, expected, axisType, axisPos, cxPos, cyPos;
-
-  if (mode === 'axis') {
-    const types = diff === 'easy'
-      ? ['v','v','h','h']
-      : diff === 'medium'
-      ? ['v','v','h','h','d45']
-      : ['v','h','d45','d135'];
-    axisType = pick(types);
-
-    if (axisType === 'v') {
-      const cx = Math.floor(GW / 2);
-      axisPos = cx;
-      const maxOX = cx - maxX - 2;
-      const ox = Math.max(1, Math.min(1 + Math.floor(Math.random() * Math.max(1, maxOX)), maxOX));
-      const oy = Math.max(1, Math.floor((GH - maxY) / 2));
-      shapePts = rawPts.map(p => ({x: ox + p.x, y: oy + p.y}));
-      expected = shapePts.map(p => ({x: 2 * cx - p.x, y: p.y}));
-    } else if (axisType === 'h') {
-      const cy = Math.floor(GH / 2);
-      axisPos = cy;
-      const maxOY = cy - maxY - 2;
-      const oy = Math.max(1, Math.min(1 + Math.floor(Math.random() * Math.max(1, maxOY)), maxOY));
-      const ox = Math.max(1, Math.floor((GW - maxX) / 2));
-      shapePts = rawPts.map(p => ({x: ox + p.x, y: oy + p.y}));
-      expected = shapePts.map(p => ({x: p.x, y: 2 * cy - p.y}));
-    } else if (axisType === 'd45') {
-      axisPos = 0;
-      const ox = 1, oy = 1;
-      shapePts = rawPts.map(p => ({x: ox + p.x, y: oy + p.y}));
-      expected = shapePts.map(p => ({x: p.y, y: p.x}));
-    } else { // d135
-      axisPos = 0;
-      const ox = 1, oy = 1;
-      shapePts = rawPts.map(p => ({x: ox + p.x, y: oy + p.y}));
-      const n = Math.min(GW, GH);
-      expected = shapePts.map(p => ({x: n - p.y, y: n - p.x}));
-    }
-    prob = { mode:'axis', axisType, axisPos, shapePts, expected };
-
-  } else {
-    cxPos = Math.floor(GW / 2);
-    cyPos = Math.floor(GH / 2);
-    const ox = Math.max(1, cxPos - maxX - 2);
-    const oy = Math.max(1, cyPos - maxY - 1);
-    shapePts = rawPts.map(p => ({x: ox + p.x, y: oy + p.y}));
-    expected = shapePts.map(p => ({x: 2*cxPos - p.x, y: 2*cyPos - p.y}));
-    prob = { mode:'central', cxPos, cyPos, shapePts, expected };
-  }
-
-  userPts  = [];
-  results  = [];
-  done     = false;
-
-  document.getElementById('checkBtn').style.display = 'inline-flex';
-  document.getElementById('nextBtn').style.display  = 'none';
-  document.getElementById('feedback').className      = 'feedback';
-  document.getElementById('fbTitle').textContent    = '';
-  document.getElementById('fbText').innerHTML       = '';
-  document.getElementById('ptsRow').innerHTML       = '';
-
+function resetStage() {
+  userPts = [];
+  results = [];
+  attempts = 0;
+  done = false;
+  choice = -1;
+  wrongChoices = new Set();
+  el('checkBtn').style.display = 'inline-flex';
+  el('nextBtn').style.display = 'none';
+  el('hintBtn').hidden = true;
+  el('skipBtn').hidden = true;
+  el('clearBtn').hidden = optionTask();
+  el('feedback').className = 'feedback';
+  el('fbTitle').textContent = '';
+  el('fbText').textContent = '';
   updateTaskLbl();
   updateHint();
+  updateOptions();
+  updatePtsRow();
   setSpeech(getTaskSpeech());
   render();
 }
 
 function updateTaskLbl() {
-  const axNames = {v:'(svislá osa)', h:'(vodorovná osa)', d45:'(osa y = x)', d135:'(šikmá osa)'};
-  const lbl = prob.mode === 'axis'
-    ? `Zakresli osově souměrný obraz ${axNames[prob.axisType] || ''}`
-    : `Zakresli středově souměrný obraz (střed = S)`;
-  document.getElementById('taskLbl').textContent = lbl;
+  const step = stageStep();
+  const messages = {
+    recognize: 'Porovnej stejně označené vrcholy vzoru a obrazu. Které zobrazení je převedlo?',
+    findVector: 'Robot na mapě přemístil náklad. Který posun převádí modrý vrchol A na oranžový A′?',
+    findAngle: `Urči, o kolik stupňů se vzor otočil kolem O ${geo.directionText(step.clockwise)}.`,
+    chooseImage: `${geo.describe(step)} Prohlédni si nabídnuté obrazy a vyber správný.`,
+    findOriginal: `Modře je zakreslený obraz. Zakresli vzor, ze kterého obraz vznikl podle pokynu „${geo.describe(step).slice(0, -1)}“.`,
+    sequence: `Krok ${stage + 1} ze 2. ${geo.describe(step)}`
+  };
+  el('taskLbl').textContent = messages[prob.variant] || geo.describe(step, prob.variant === 'vector');
+  const guide = {axis:'Osa souměrnosti', central:'Střed souměrnosti S', rotation:'Střed otočení O', translation:'Vektor posunutí u'};
+  const vector = prob.variant === 'vector';
+  el('guideLeg').hidden = prob.variant === 'recognize' || (step.type === 'translation' && !vector);
+  el('guideLeg').lastElementChild.textContent = guide[step.type];
+  el('sourceLeg').lastElementChild.textContent = inverse() ? 'Zadaný obraz'
+    : stage > 0 ? 'Výsledek 1. kroku' : 'Vzor';
+  el('answerLeg').lastElementChild.textContent = showBoth() ? 'Zadaný obraz'
+    : inverse() ? 'Tvůj vzor' : optionTask() ? 'Vybraný obraz' : 'Tvůj obraz';
+  el('answerLeg').hidden = optionTask() && !showBoth() && prob.variant !== 'chooseImage';
 }
 
 function updateHint() {
-  const n = prob.expected.length;
-  const placed = userPts.length;
-  const rem = n - placed;
-  if (placed === 0) {
-    document.getElementById('ptsHint').textContent = `Klikni na mřížku a zadej ${n} bod${n===1?'':n<5?'y':'ů'} souměrného obrazce`;
-  } else if (rem > 0) {
-    document.getElementById('ptsHint').textContent = `Ještě ${rem} bod${rem===1?'':rem<5?'y':'ů'} – pak zkontroluj`;
-  } else {
-    document.getElementById('ptsHint').textContent = `Zadáno ${placed} bod${placed===1?'':placed<5?'y':'ů'} – stiskni Zkontrolovat nebo Enter`;
+  if (optionTask()) {
+    el('ptsHint').textContent = 'Vyber možnost a stiskni Zkontrolovat.';
+    return;
   }
+  const next = userPts.length;
+  el('ptsHint').textContent = next < expectedPts().length
+    ? `V bodové síti označ bod ${pointLabel(next)}.`
+    : 'Zkontroluj vyznačené body.';
+}
+
+function updateOptions() {
+  const row = el('answerOptions');
+  row.replaceChildren();
+  prob.options?.forEach((item, i) => {
+    const button = document.createElement('button');
+    button.className = 'bt';
+    button.type = 'button';
+    button.textContent = item.label;
+    button.setAttribute('aria-pressed', String(i === choice));
+    button.disabled = done || wrongChoices.has(i);
+    button.addEventListener('click', () => {
+      choice = i;
+      [...row.children].forEach((control, index) => control.setAttribute('aria-pressed', String(index === i)));
+      render();
+    });
+    row.append(button);
+  });
 }
 
 // ============================================================
@@ -648,11 +602,12 @@ function render() {
   const dotC  = cs.getPropertyValue('--dot-c').trim();
   const lineC = cs.getPropertyValue('--line-c').trim();
 
-  ctx.clearRect(0, 0, cv.width, cv.height);
+  const themeColor = name => cs.getPropertyValue(name).trim();
+  ctx.clearRect(0, 0, canvasW, canvasH);
 
   // Background
   ctx.fillStyle = bg || '#0d1820';
-  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillRect(0, 0, canvasW, canvasH);
 
   // Grid lines
   ctx.strokeStyle = lineC || 'rgba(255,255,255,0.04)';
@@ -675,118 +630,124 @@ function render() {
     }
   }
 
-  // Axis / center
-  if (prob.mode === 'axis') drawAxis();
-  else drawCenter();
-
-  // Shape (vzor) – s číslovanými body
-  drawShape(prob.shapePts, '#4fc3f7', 'rgba(79,195,247,0.13)');
-  prob.shapePts.forEach((p, i) => drawNumberedDot(p, '#4fc3f7', 'rgba(79,195,247,0.18)', i + 1));
-
-  // Expected (after check)
-  if (done) {
-    drawShape(prob.expected, '#66bb6a', 'rgba(102,187,106,0.12)', true);
-    prob.expected.forEach(p => drawDot(p, '#66bb6a', 'rgba(102,187,106,0.2)', true));
+  const step = stageStep();
+  const gold = themeColor('--gold');
+  if (prob.variant !== 'recognize') {
+    if (step.type === 'axis') drawAxis(step, gold);
+    if (step.center) drawCenter(step, gold);
+    if (prob.variant === 'vector') drawVector(step, gold, givenPts());
   }
 
-  // User points
-  userPts.forEach((p, i) => {
-    const r = results[i];
-    let col = '#ff7043', fill = 'rgba(255,112,67,0.13)';
-    if (r !== undefined) {
-      col  = r.ok ? '#66bb6a' : '#ef5350';
-      fill = r.ok ? 'rgba(102,187,106,0.15)' : 'rgba(239,83,80,0.15)';
-    }
-    drawDot(p, col, fill);
-  });
+  const blue = themeColor('--blue'), orange = themeColor('--orange');
+  const green = themeColor('--green'), red = themeColor('--red');
+  const sourcePts = givenPts();
+  const sourceLabels = sourcePts.map((_, i) => letters[i] + (inverse() || stage > 0 ? '′' : ''));
+  const imageLabels = expectedPts().map((_, i) => pointLabel(i));
+  drawOutline(sourcePts, blue, 'rgba(79,195,247,.14)', sourceLabels);
 
-  // Connect user points
-  if (userPts.length > 1 && !done) connectPts(userPts, '#ff7043', 1.2);
-  if (done && prob.expected.length > 1) connectPts(prob.expected, '#66bb6a', 1.5);
-  if (prob.shapePts.length > 1) connectPts(prob.shapePts, '#4fc3f7', 1.5);
+  if (showBoth()) {
+    drawOutline(expectedPts(), orange, 'rgba(255,112,67,.1)', imageLabels);
+  } else if (done) {
+    drawOutline(expectedPts(), green, 'rgba(102,187,106,.12)', imageLabels, true);
+  } else if (optionTask() && choice >= 0) {
+    const preview = prob.options[choice].points;
+    if (preview) drawOutline(preview, orange, 'rgba(255,112,67,.1)', imageLabels);
+  } else {
+    connectPts(userPts, orange, 1.3);
+    userPts.forEach((point, i) => {
+      const color = results[i] ? (results[i].ok ? green : red) : orange;
+      drawNumberedDot(point, color, bg, imageLabels[i], true);
+    });
+  }
+
+  if (cv.matches(':focus-visible') && !done && !optionTask()) {
+    const {x, y} = gToC(cursor.x, cursor.y);
+    ctx.strokeStyle = themeColor('--text');
+    ctx.strokeRect(x - CELL * .43, y - CELL * .43, CELL * .86, CELL * .86);
+  }
 }
 
-function drawAxis() {
-  const {axisType, axisPos} = prob;
+function drawOutline(points, color, fill, labels, dashed = false) {
+  drawShape(points, fill);
+  connectPts(points, color, 1.7, dashed);
+  points.forEach((p, i) => drawNumberedDot(p, color, fill, labels[i], dashed));
+}
+
+function drawAxis({axis, position}, color) {
+  let points;
+  if (axis === 'v') points = [[position, 0], [position, GH]];
+  else if (axis === 'h') points = [[0, position], [GW, position]];
+  else {
+    const start = axis === 'd45' ? Math.max(0, -position) : Math.max(0, position - GH);
+    const end = axis === 'd45' ? Math.min(GW, GH - position) : Math.min(GW, position);
+    points = [start, end].map(x => [x, axis === 'd45' ? x + position : position - x]);
+  }
+  const [a, b] = points.map(([gx, gy]) => gToC(gx, gy));
   ctx.save();
-  ctx.strokeStyle = '#f0c040';
+  ctx.strokeStyle = color;
   ctx.lineWidth = 2;
   ctx.setLineDash([7, 5]);
-  ctx.shadowColor = 'rgba(240,192,64,0.45)';
-  ctx.shadowBlur = 7;
-
-  if (axisType === 'v') {
-    const {x} = gToC(axisPos, 0);
-    ctx.beginPath(); ctx.moveTo(x, OY - 8); ctx.lineTo(x, OY + GH * CELL + 8); ctx.stroke();
-    labelAxis(x, OY - 14, 'center', 'osa');
-  } else if (axisType === 'h') {
-    const {y} = gToC(0, axisPos);
-    ctx.beginPath(); ctx.moveTo(OX - 8, y); ctx.lineTo(OX + GW * CELL + 8, y); ctx.stroke();
-    labelAxis(OX + 6, y - 8, 'left', 'osa');
-  } else if (axisType === 'd45') {
-    const len = Math.min(GW, GH);
-    const s = gToC(0, 0), e = gToC(len, len);
-    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(e.x, e.y); ctx.stroke();
-    labelAxis(s.x + 6, s.y - 8, 'left', 'osa');
-  } else {
-    const len = Math.min(GW, GH);
-    const s = gToC(len, 0), e = gToC(0, len);
-    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(e.x, e.y); ctx.stroke();
-    labelAxis(s.x - 28, s.y - 8, 'left', 'osa');
-  }
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.stroke();
+  labelGuide('osa', a.x + 5, a.y - 9, color);
   ctx.restore();
 }
 
-function labelAxis(x, y, align, txt) {
-  ctx.setLineDash([]);
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#f0c040';
-  ctx.font = `bold ${Math.round(CELL * 0.38)}px Quicksand, sans-serif`;
-  ctx.textAlign = align;
-  ctx.fillText(txt, x, y);
-}
-
-function drawCenter() {
-  const {cxPos, cyPos} = prob;
-  const {x, y} = gToC(cxPos, cyPos);
-  ctx.save();
-  ctx.shadowColor = 'rgba(240,192,64,0.6)';
-  ctx.shadowBlur = 10;
-  ctx.fillStyle = '#f0c040';
-  ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#0f1923';
-  ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI*2); ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#f0c040';
-  ctx.font = `bold ${Math.round(CELL * 0.38)}px Quicksand, sans-serif`;
+function labelGuide(label, x, y, color) {
+  ctx.fillStyle = color;
+  ctx.font = 'bold 13px Quicksand, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('S', x, y - 11);
+  ctx.fillText(label, x, y);
+}
+
+function drawCenter(step, color) {
+  const {x, y} = gToC(step.center.x, step.center.y);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, Math.PI * 2);
+  ctx.stroke();
+  labelGuide(step.type === 'rotation' ? 'O' : 'S', x, y - 10, color);
   ctx.restore();
 }
 
-function drawDot(gp, col, fill, dashed = false) {
-  const {x, y} = gToC(gp.x, gp.y);
-  const r = CELL * 0.3;
+function drawVector(step, color, points) {
+  const starts = [
+    {x: Math.max(0, -step.dx), y: Math.max(0, -step.dy)},
+    {x: GW - Math.max(0, step.dx), y: GH - Math.max(0, step.dy)},
+    {x: GW - Math.max(0, step.dx), y: Math.max(0, -step.dy)}
+  ];
+  const endOf = start => geo.transform(start, step);
+  const clearance = start => Math.min(...points.map(point => Math.min(
+    Math.hypot(point.x - start.x, point.y - start.y),
+    Math.hypot(point.x - endOf(start).x, point.y - endOf(start).y))));
+  const from = starts.sort((a, b) => clearance(b) - clearance(a))[0];
+  const to = endOf(from);
+  const a = gToC(from.x, from.y), b = gToC(to.x, to.y);
+  const angle = Math.atan2(b.y - a.y, b.x - a.x);
   ctx.save();
-  ctx.shadowColor = col; ctx.shadowBlur = 7;
-  ctx.fillStyle = fill;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
-  ctx.strokeStyle = col;
-  ctx.lineWidth = dashed ? 1.5 : 2.2;
-  ctx.setLineDash(dashed ? [4, 3] : []);
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = col;
-  ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  for (const delta of [-.55, .55]) {
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x - 10 * Math.cos(angle + delta), b.y - 10 * Math.sin(angle + delta));
+  }
+  ctx.stroke();
+  labelGuide('u', (a.x + b.x) / 2, (a.y + b.y) / 2 - 9, color);
   ctx.restore();
 }
 
-function drawNumberedDot(gp, col, fill, num) {
+function drawNumberedDot(gp, col, fill, label, dashed = false) {
   const {x, y} = gToC(gp.x, gp.y);
   const r = CELL * 0.3;
   ctx.save();
-  ctx.shadowColor = col; ctx.shadowBlur = 6;
+  ctx.setLineDash(dashed ? [3, 2] : []);
   ctx.fillStyle = fill;
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
   ctx.strokeStyle = col; ctx.lineWidth = 2.2;
@@ -794,15 +755,15 @@ function drawNumberedDot(gp, col, fill, num) {
   ctx.shadowBlur = 0;
   // Number label
   ctx.fillStyle = col;
-  ctx.font = `bold ${Math.round(CELL * 0.42)}px Quicksand, sans-serif`;
+  ctx.font = `bold ${Math.max(10, Math.round(CELL * 0.43))}px Quicksand, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(num, x, y);
+  ctx.fillText(label, x, y);
   ctx.restore();
 }
 
-function drawShape(pts, col, fill, dashed = false) {
-  if (!pts || pts.length < 2) return;
+function drawShape(pts, fill) {
+  if (pts.length < 3) return;
   ctx.save();
   ctx.fillStyle = fill;
   ctx.beginPath();
@@ -813,15 +774,17 @@ function drawShape(pts, col, fill, dashed = false) {
   ctx.restore();
 }
 
-function connectPts(pts, col, lw) {
+function connectPts(pts, col, lw, dashed = false) {
   if (!pts || pts.length < 2) return;
   ctx.save();
-  ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.globalAlpha = 0.45;
+  ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.globalAlpha = 0.72;
+  ctx.setLineDash(dashed ? [5, 4] : []);
   ctx.beginPath();
   const f = gToC(pts[0].x, pts[0].y);
   ctx.moveTo(f.x, f.y);
   pts.forEach(p => { const c = gToC(p.x, p.y); ctx.lineTo(c.x, c.y); });
-  ctx.closePath(); ctx.stroke();
+  if (pts.length > 2) ctx.closePath();
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -830,31 +793,21 @@ function connectPts(pts, col, lw) {
 // ============================================================
 function evToGrid(e) {
   const rect = cv.getBoundingClientRect();
-  const sx = cv.width  / rect.width;
-  const sy = cv.height / rect.height;
-  const src = e.touches ? e.touches[0] : (e.changedTouches ? e.changedTouches[0] : e);
-  return cToG((src.clientX - rect.left) * sx, (src.clientY - rect.top) * sy);
+  return cToG((e.clientX - rect.left) * canvasW / rect.width, (e.clientY - rect.top) * canvasH / rect.height);
 }
 
-function handleClick(gp) {
-  if (done) return;
-  if (!inG(gp.x, gp.y)) return;
-
-  // Toggle existing point
-  const idx = userPts.findIndex(p => p.x === gp.x && p.y === gp.y);
-  if (idx !== -1) {
-    userPts.splice(idx, 1);
-    results = [];
-    updateHint();
-    updatePtsRow();
-    render();
+function handleClick(point) {
+  if (done || optionTask() || !geo.inGrid(point)) return;
+  const existing = userPts.findIndex(p => geo.samePoint(p, point));
+  if (existing >= 0) {
+    rmPt(existing);
     return;
   }
-
-  // Don't place on shape
-  if (prob.shapePts.some(p => p.x === gp.x && p.y === gp.y)) return;
-
-  userPts.push({x: gp.x, y: gp.y});
+  if (userPts.length >= expectedPts().length) {
+    setSpeech('Všechny body už máš označené. Stiskni Zkontrolovat nebo odeber bod, který chceš změnit.');
+    return;
+  }
+  userPts.push(point);
   results = [];
   updateHint();
   updatePtsRow();
@@ -862,9 +815,28 @@ function handleClick(gp) {
   clickSound();
 }
 
-cv.addEventListener('click', e => handleClick(evToGrid(e)));
-cv.addEventListener('touchstart', e => e.preventDefault(), {passive: false});
-cv.addEventListener('touchend', e => { e.preventDefault(); handleClick(evToGrid(e)); }, {passive: false});
+cv.addEventListener('click', e => {
+  cursor = evToGrid(e);
+  handleClick(cursor);
+});
+cv.addEventListener('focus', () => { if (prob) render(); });
+cv.addEventListener('blur', () => { if (prob) render(); });
+cv.addEventListener('keydown', e => {
+  if (!prob || optionTask() || done) return;
+  const moves = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
+  const delta = moves[e.key];
+  if (e.key === ' ') {
+    e.preventDefault();
+    handleClick(cursor);
+  }
+  if (delta) {
+    e.preventDefault();
+    const [dx, dy] = delta;
+    const next = {x: cursor.x + dx, y: cursor.y + dy};
+    if (geo.inGrid(next)) cursor = next;
+    render();
+  }
+});
 
 // ============================================================
 // POINTS ROW
@@ -878,8 +850,8 @@ function updatePtsRow() {
     if (r) { cls = r.ok ? 'ok' : 'bad'; icon = r.ok ? '✓' : '✗'; }
     const chip = document.createElement('div');
     chip.className = 'pt-chip ' + cls;
-    chip.innerHTML = `<span>${icon} [${p.x}, ${p.y}]</span>` +
-      (!done ? `<button class="rm-btn" onclick="rmPt(${i})">×</button>` : '');
+    chip.innerHTML = `<span>${icon} ${pointLabel(i)} · sl. ${p.x + 1}, ř. ${p.y + 1}</span>` +
+      (!done ? `<button class="rm-btn" aria-label="Odebrat bod ${pointLabel(i)}" onclick="rmPt(${i})">×</button>` : '');
     row.appendChild(chip);
   });
 }
@@ -893,7 +865,7 @@ function rmPt(i) {
 }
 
 function clearPts() {
-  if (done) return;
+  if (done || optionTask()) return;
   userPts = []; results = [];
   updateHint();
   updatePtsRow();
@@ -906,64 +878,74 @@ function clearPts() {
 // ============================================================
 function doCheck() {
   if (done) return;
-
-  const need = prob.expected.length;
-
-  if (userPts.length === 0) {
-    setSpeech(`Klikni na mřížku a zadej ${need} bod${need===1?'':need<5?'y':'ů'}! 👆`);
+  const need = expectedPts().length;
+  if (optionTask()) {
+    if (choice < 0) {
+      setSpeech('Nejdřív vyber jednu možnost.');
+      return;
+    }
+    if (prob.options[choice].correct) {
+      finishStage();
+    } else {
+      wrongChoices.add(choice);
+      choice = -1;
+      onWrong();
+      updateOptions();
+    }
     return;
   }
 
-  if (userPts.length < need) {
-    const rem = need - userPts.length;
-    setSpeech(`Ještě ${rem} bod${rem===1?'':rem<5?'y':'ů'} – celkem potřebuješ ${need}. Pokračuj! 💪`);
+  if (userPts.length !== need) {
+    setSpeech(`Označ v síti bod ${pointLabel(userPts.length)} a pak zkontroluj odpověď.`);
     return;
   }
-
-  // Match points order-independently
-  const expected = prob.expected;
-  const matched  = new Set();
-  results = userPts.map(up => {
-    const idx = expected.findIndex((ep, i) => !matched.has(i) && ep.x === up.x && ep.y === up.y);
-    if (idx !== -1) { matched.add(idx); return {ok: true}; }
-    return {ok: false};
-  });
-
-  const correct = results.filter(r => r.ok).length;
-  const allOk   = correct === need && userPts.length === need;
-
-  done = true;
+  results = userPts.map((point, i) => ({ok: geo.samePoint(point, expectedPts()[i])}));
+  const correct = results.filter(result => result.ok).length;
+  if (correct === need) finishStage();
+  else onWrong(correct, need);
   updatePtsRow();
   render();
+}
 
-  if (allOk) {
-    onCorrect();
-  } else {
-    onWrong(correct, need);
+function finishStage() {
+  if (stage < prob.steps.length - 1) {
+    stage++;
+    resetStage();
+    setSpeech('První krok je správně. Teď pracuj s jeho výsledkem.');
+    return;
   }
+  done = true;
+  el('hintBtn').hidden = true;
+  el('skipBtn').hidden = true;
+  el('ptsHint').textContent = '';
+  onCorrect();
+  updateOptions();
+  render();
 }
 
 function onCorrect() {
-  const pts = diff === 'easy' ? 10 : diff === 'medium' ? 15 : 20;
-  score  += pts;
-  streak++;
+  const base = diff === 'easy' ? 10 : diff === 'medium' ? 15 : 20;
+  const pts = Math.round(base * (usedHelp ? .35 : roundHadError ? .6 : 1));
+  score += pts;
+  if (!roundHadError) streak++;
+  saveProgress();
   document.getElementById('scoreVal').textContent = score;
   updateStreak();
-  updateProg(pts);
+  updateProg(true);
 
   document.getElementById('feedback').className = 'feedback ok show';
   document.getElementById('fbTitle').textContent = '✅ Správně!';
-  document.getElementById('fbText').innerHTML   = `Výborně! Všechny body jsou na správném místě. <strong>+${pts} bodů!</strong>`;
+  document.getElementById('fbText').innerHTML   = `Výborně! <strong>+${pts} bodů!</strong>`;
 
   document.getElementById('checkBtn').style.display = 'none';
   document.getElementById('nextBtn').style.display  = 'inline-flex';
 
   setSpeech(pick([
-    'Perfektní! Souměrnost zvládáš na jedničku! 🌟',
+    'Perfektní! Zobrazení zvládáš na jedničku! 🌟',
     'Výborně! Zrcadlík je na tebe pyšný! 🔮',
     'Skvělá práce! Takhle se to dělá! ⭐',
     'Úžasné! Máš to v sobě! 🎉',
-    'Bravo! Jsi expert na souměrnost! 💎',
+    'Bravo! Zvládl/a jsi to! 💎',
   ]), 'happy');
 
   correctSound();
@@ -972,50 +954,73 @@ function onCorrect() {
 }
 
 function onWrong(correct, need) {
+  attempts++;
+  roundHadError = true;
   streak = 0;
+  saveProgress();
   updateStreak();
-
-  document.getElementById('feedback').className = 'feedback bad show';
-  document.getElementById('fbTitle').textContent = `⚠️ Ještě ne – ${correct} z ${need} bodů správně`;
-  document.getElementById('fbText').innerHTML   =
-    `Zelené body jsou na správném místě, červené ne. Správné řešení je zobrazeno zeleně přerušovaně.` +
-    getTip();
-
-  document.getElementById('checkBtn').style.display = 'none';
-  document.getElementById('nextBtn').style.display  = 'inline-flex';
-
-  setSpeech(pick([
-    'Nevadí! Prohlédni si správné řešení a zamysli se. 💪',
-    'Skoro! Zamysli se nad postupem – příště to vyjde. 🤔',
-    'Jsme krok od cíle! Příště to zvládneš. 💙',
-  ]), 'sad');
-
   wrongSound();
+
+  if (attempts >= 4 || (optionTask() && wrongChoices.size === prob.options.length - 1)) {
+    showSolution();
+    return;
+  }
+  el('feedback').className = 'feedback bad show';
+  el('fbTitle').textContent = pick(['Ještě ne. Zkus to znovu.', 'Zkus to ještě jednou.', 'Tohle ještě nesedí.']);
+  el('fbText').textContent = optionTask() ? 'Vyber jinou možnost.'
+    : `Správně je ${correct} z ${need} bodů. Červený bod odeber kliknutím nebo křížkem. Doplň body v pořadí písmen.`;
+  el('skipBtn').hidden = false;
+  el('hintBtn').hidden = attempts < 2;
+  if (attempts >= 3) showTip();
+  setSpeech('Zkus odpověď upravit. 💪', 'sad');
 }
 
 function getTip() {
-  if (prob.mode === 'central') {
-    return `<br><small>💡 Tip: x_obraz = 2×${prob.cxPos} − x_vzor, y_obraz = 2×${prob.cyPos} − y_vzor.</small>`;
+  if (prob.variant === 'recognize') {
+    return 'Sleduj dvě různé dvojice vrcholů. Mají jejich spojnice stejný směr a délku? Nebo se změnila orientace obrysu?';
   }
-  if (prob.axisType === 'v') return `<br><small>💡 Tip: Pro svislou osu: x_obraz = 2 × osa − x_vzor, y zůstává stejné.</small>`;
-  if (prob.axisType === 'h') return `<br><small>💡 Tip: Pro vodorovnou osu: y_obraz = 2 × osa − y_vzor, x zůstává stejné.</small>`;
-  return `<br><small>💡 Tip: Každý bod zobraz jako odraz kolmo přes osu.</small>`;
+  return geo.tip(stageStep(), inverse());
 }
+
+function showTip() {
+  usedHelp = true;
+  el('fbText').textContent = getTip();
+}
+
+function showSolution() {
+  done = true;
+  el('hintBtn').hidden = true;
+  el('skipBtn').hidden = true;
+  el('checkBtn').style.display = 'none';
+  el('nextBtn').style.display = 'inline-flex';
+  el('ptsHint').textContent = '';
+  el('feedback').className = 'feedback bad show';
+  el('fbTitle').textContent = 'Řešení';
+  const solution = optionTask() ? prob.options.find(option => option.correct).label : '';
+  if (optionTask()) choice = prob.options.findIndex(option => option.correct);
+  el('fbText').textContent = `${solution ? solution + '. ' : 'Správné body jsou vyznačené zeleně. '}${getTip()}`;
+  setSpeech('Prohlédni si postup a pokračuj na další úlohu. 💪', 'sad');
+  updateOptions();
+  updatePtsRow();
+  render();
+}
+
+el('hintBtn').addEventListener('click', showTip);
+el('skipBtn').addEventListener('click', showSolution);
 
 function doNext() {
   genProblem();
 }
 
-// ============================================================
-// KEYBOARD
-// ============================================================
 document.addEventListener('keydown', e => {
+  if (!prob || e.target.closest?.('button') || el('lvlOverlay').classList.contains('show')) return;
   if (e.key === 'Enter') {
     e.preventDefault();
-    if (!done) doCheck();
-    else       doNext();
+    if (done) doNext();
+    else doCheck();
   }
   if ((e.key === 'Delete' || e.key === 'Backspace') && !done) {
+    e.preventDefault();
     clearPts();
   }
 });
@@ -1053,22 +1058,33 @@ const LVL_PTS   = [0, 40, 100, 200, 360, 580, 880, 1280, 1800];
 const LVL_NAMES = ['','Začátečník','Pozorovatel','Zrcadlář','Souměrník','Expert','Mistr','Velmistr','Šampión'];
 const LVL_EMOJI = ['','🔮','👁️','🪞','⚡','🌟','👑','🏆','🎊'];
 
-function updateProg(pts) {
-  const prev = LVL_PTS[level - 1] || 0;
-  const next = LVL_PTS[level]     || (prev + 120);
-  const pct  = Math.min(100, ((score - prev) / (next - prev)) * 100);
-  document.getElementById('progFill').style.width = pct + '%';
-  const stars = Math.floor(pct / 20);
-  for (let i = 1; i <= 5; i++) {
-    document.getElementById('s' + i).className = 'star' + (i <= stars ? ' on' : '');
-  }
-  // Level up?
-  const newLvl = LVL_PTS.reduce((acc, t, i) => score >= t ? i : acc, 0);
-  if (newLvl > level) {
-    level = newLvl;
-    document.getElementById('lvlNum').textContent = level;
-    showLvlUp();
-  }
+const PROGRESS_KEY = 'fajnsoumernost_progress';
+
+function loadProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY));
+    if (Number.isFinite(saved?.score) && saved.score >= 0) score = saved.score;
+    if (Number.isSafeInteger(saved?.streak) && saved.streak >= 0) streak = saved.streak;
+  } catch (e) {}
+  el('scoreVal').textContent = score;
+  updateStreak();
+  updateProg(false);
+}
+
+function saveProgress() {
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify({score, streak})); } catch (e) {}
+}
+
+function updateProg(announce) {
+  const previousLevel = level;
+  level = Math.min(LVL_PTS.length - 1, LVL_PTS.filter(points => score >= points).length);
+  const start = LVL_PTS[level - 1];
+  const end = LVL_PTS[level];
+  const pct = Math.min(100, (score - start) / (end - start) * 100);
+  el('lvlNum').textContent = level;
+  el('progFill').style.width = pct + '%';
+  for (let i = 1; i <= 5; i++) el('s' + i).classList.toggle('on', pct >= i * 20);
+  if (announce && level > previousLevel) showLvlUp();
 }
 
 function updateStreak() {
@@ -1137,21 +1153,14 @@ function drawMascot(mood = 'n') {
 }
 
 function setSpeech(txt, mood = 'n') {
-  const el = document.getElementById('bubble');
-  el.style.opacity = '0';
-  setTimeout(() => { el.textContent = txt; el.style.opacity = '1'; }, 150);
+  el('bubble').textContent = txt;
   drawMascot(mood);
 }
 
 function getTaskSpeech() {
-  const m = prob.mode === 'axis' ? 'osovou' : 'středovou';
-  const d = diff === 'easy' ? 'Lehký' : diff === 'medium' ? 'Střední' : 'Těžký';
-  return pick([
-    `${d} příklad – procvičujeme ${m} souměrnost! 🔮`,
-    `Klikni na body souměrného obrazce. Věřím ti! ⭐`,
-    `Zamysli se nad ${m} souměrností a zakresli obraz. 💪`,
-    `Nový příklad! Kde bude zrcadlový obraz? 🪞`,
-  ]);
+  if (optionTask()) return 'Prohlédni si zadání a vyber odpověď. 🔮';
+  if (inverse()) return 'Z modrého obrazu najdi původní vzor. ⭐';
+  return 'Označ odpovídající body v pořadí podle písmen. 🔮';
 }
 
 // ============================================================
@@ -1264,12 +1273,11 @@ window.addEventListener('resize', () => {
   if (prob) render();
 });
 
-// Wait for fonts then init
-document.fonts.ready.then(() => {
-  resizeCV();
-  drawMascot('n');
-  genProblem();
-});
+// Init and redraw labels when the fonts are ready.
+resizeCV();
+loadProgress();
+genProblem();
+document.fonts.ready.then(render);
 </script>
 </body>
 </html>
